@@ -28,6 +28,29 @@ data class BoardSnapshot(
     val notes: IntArray
 )
 
+data class DifficultyStats(
+    val difficulty: Difficulty,
+    val gamesStarted: Int = 0,
+    val gamesWon: Int = 0,
+    val flawlessWins: Int = 0,
+    val bestTimeSeconds: Long = 0L,
+    val totalWinTimeSeconds: Long = 0L
+) {
+    val winRatePercent: Int
+        get() = if (gamesStarted > 0) ((gamesWon * 100f) / gamesStarted).toInt() else 0
+
+    val averageTimeSeconds: Long
+        get() = if (gamesWon > 0) totalWinTimeSeconds / gamesWon else 0L
+}
+
+data class UserStats(
+    val currentStreak: Int = 0,
+    val bestStreak: Int = 0,
+    val byDifficulty: Map<Difficulty, DifficultyStats> = Difficulty.entries.associateWith {
+        DifficultyStats(it)
+    }
+)
+
 data class GameUiState(
     val cells: List<CellState> = List(81) { CellState(it) },
     val selectedIndex: Int = -1,
@@ -37,9 +60,11 @@ data class GameUiState(
     val mistakes: Int = 0,
     val hintsUsed: Int = 0,
     val isWon: Boolean = false,
+    val isNewBestTime: Boolean = false,
     val isLoading: Boolean = true,
     val canUndo: Boolean = false,
-    val completedDigits: Set<Int> = emptySet()
+    val completedDigits: Set<Int> = emptySet(),
+    val stats: UserStats = UserStats()
 )
 
 class GameViewModel : ViewModel() {
@@ -52,6 +77,7 @@ class GameViewModel : ViewModel() {
     private var values = IntArray(81)
     private var notes = IntArray(81)
     private val undoStack = ArrayDeque<BoardSnapshot>()
+    private var winRecordedForCurrentGame = false
 
     private var prefs: SharedPreferences? = null
     private var timerJob: Job? = null
@@ -59,16 +85,32 @@ class GameViewModel : ViewModel() {
     fun init(context: Context) {
         if (prefs != null) return
         prefs = context.getSharedPreferences("sudoku_paper_prefs", Context.MODE_PRIVATE)
-        if (!loadSavedGame()) {
-            startNewGame(Difficulty.MEDIUM)
+        val loadedStats = loadStats()
+        _uiState.value = _uiState.value.copy(stats = loadedStats)
+        if (!loadSavedGame(loadedStats)) {
+            startNewGame(Difficulty.MEDIUM, countAbandon = false)
         } else {
             startTimer()
         }
     }
 
-    fun startNewGame(difficulty: Difficulty = _uiState.value.difficulty) {
+    fun startNewGame(
+        difficulty: Difficulty = _uiState.value.difficulty,
+        countAbandon: Boolean = true
+    ) {
         timerJob?.cancel()
-        _uiState.value = _uiState.value.copy(isLoading = true, isWon = false, selectedIndex = -1)
+        val prevState = _uiState.value
+        // Falls das vorherige Spiel begonnen (mindestens 1 Zug gemacht) und nicht gelöst wurde, Serie zurücksetzen
+        if (countAbandon && !prevState.isLoading && !prevState.isWon && undoStack.isNotEmpty()) {
+            resetCurrentStreak()
+        }
+
+        _uiState.value = _uiState.value.copy(
+            isLoading = true,
+            isWon = false,
+            isNewBestTime = false,
+            selectedIndex = -1
+        )
         viewModelScope.launch {
             val generated = withContext(Dispatchers.Default) {
                 SudokuEngine.generate(difficulty)
@@ -78,6 +120,9 @@ class GameViewModel : ViewModel() {
             givens = BooleanArray(81) { generated.puzzle[it] != 0 }
             notes = IntArray(81)
             undoStack.clear()
+            winRecordedForCurrentGame = false
+
+            val updatedStats = recordGameStarted(difficulty)
 
             _uiState.value = GameUiState(
                 cells = buildCellList(),
@@ -88,9 +133,11 @@ class GameViewModel : ViewModel() {
                 mistakes = 0,
                 hintsUsed = 0,
                 isWon = false,
+                isNewBestTime = false,
                 isLoading = false,
                 canUndo = false,
-                completedDigits = computeCompletedDigits()
+                completedDigits = computeCompletedDigits(),
+                stats = updatedStats
             )
             saveGame()
             startTimer()
@@ -128,14 +175,12 @@ class GameViewModel : ViewModel() {
         pushUndo()
 
         if (state.isNoteMode) {
-            // Wenn bereits eine Zahl im Feld steht, erst Zahl löschen und Notiz setzen
             if (values[idx] != 0) {
                 values[idx] = 0
             }
             notes[idx] = notes[idx] xor (1 shl number)
             refreshState()
         } else {
-            // Gleiche Zahl nochmal antippen löscht sie
             if (values[idx] == number) {
                 values[idx] = 0
                 refreshState()
@@ -145,7 +190,6 @@ class GameViewModel : ViewModel() {
             values[idx] = number
             notes[idx] = 0
 
-            // Prüfen, ob ein Regelkonflikt oder Fehler vorliegt
             val r = idx / 9
             val c = idx % 9
             val isRuleConflict = !SudokuEngine.isValidPlacement(values, r, c, number)
@@ -156,9 +200,7 @@ class GameViewModel : ViewModel() {
                 state.mistakes
             }
 
-            // Automatisch passende Notizen in Zeile, Spalte und 3x3-Block bereinigen
             clearPeerNotes(r, c, number)
-
             refreshState(mistakes = newMistakes)
         }
     }
@@ -188,7 +230,6 @@ class GameViewModel : ViewModel() {
         val state = _uiState.value
         if (state.isWon || state.isLoading) return
 
-        // Entweder ausgewähltes ungelöstes/fehlerhaftes Feld oder erstes freies Feld
         val currentIdx = state.selectedIndex
         val targetIdx = if (currentIdx in 0..80 && !givens[currentIdx] && values[currentIdx] != solution[currentIdx]) {
             currentIdx
@@ -204,6 +245,22 @@ class GameViewModel : ViewModel() {
 
         _uiState.value = _uiState.value.copy(selectedIndex = targetIdx)
         refreshState(hintsUsed = state.hintsUsed + 1)
+    }
+
+    fun resetStatistics() {
+        val p = prefs ?: return
+        val editor = p.edit()
+        editor.putInt("stats_current_streak", 0)
+        editor.putInt("stats_best_streak", 0)
+        for (d in Difficulty.entries) {
+            editor.remove("stats_${d.name}_started")
+            editor.remove("stats_${d.name}_won")
+            editor.remove("stats_${d.name}_flawless")
+            editor.remove("stats_${d.name}_best_time")
+            editor.remove("stats_${d.name}_total_time")
+        }
+        editor.apply()
+        _uiState.value = _uiState.value.copy(stats = loadStats())
     }
 
     private fun clearPeerNotes(row: Int, col: Int, number: Int) {
@@ -236,25 +293,107 @@ class GameViewModel : ViewModel() {
     ) {
         val cells = buildCellList()
         val isComplete = cells.all { it.value != 0 && !it.isConflict }
+        var updatedStats = _uiState.value.stats
+        var isNewRecord = _uiState.value.isNewBestTime
+
         if (isComplete) {
             timerJob?.cancel()
+            if (!winRecordedForCurrentGame) {
+                winRecordedForCurrentGame = true
+                val diff = _uiState.value.difficulty
+                val elapsed = _uiState.value.elapsedSeconds.coerceAtLeast(1L)
+                val previousBest = updatedStats.byDifficulty[diff]?.bestTimeSeconds ?: 0L
+                isNewRecord = previousBest == 0L || elapsed < previousBest
+                updatedStats = recordGameWon(
+                    difficulty = diff,
+                    elapsedSeconds = elapsed,
+                    mistakes = mistakes,
+                    hintsUsed = hintsUsed
+                )
+            }
         }
+
         _uiState.value = _uiState.value.copy(
             cells = cells,
             mistakes = mistakes,
             hintsUsed = hintsUsed,
             isWon = isComplete,
+            isNewBestTime = isNewRecord,
             canUndo = undoStack.isNotEmpty(),
-            completedDigits = computeCompletedDigits()
+            completedDigits = computeCompletedDigits(),
+            stats = updatedStats
         )
         saveGame()
+    }
+
+    private fun recordGameStarted(difficulty: Difficulty): UserStats {
+        val p = prefs ?: return _uiState.value.stats
+        val key = "stats_${difficulty.name}_started"
+        val current = p.getInt(key, 0)
+        p.edit().putInt(key, current + 1).apply()
+        return loadStats()
+    }
+
+    private fun resetCurrentStreak() {
+        val p = prefs ?: return
+        p.edit().putInt("stats_current_streak", 0).apply()
+    }
+
+    private fun recordGameWon(
+        difficulty: Difficulty,
+        elapsedSeconds: Long,
+        mistakes: Int,
+        hintsUsed: Int
+    ): UserStats {
+        val p = prefs ?: return _uiState.value.stats
+        val prefix = "stats_${difficulty.name}"
+        val won = p.getInt("${prefix}_won", 0) + 1
+        val started = p.getInt("${prefix}_started", 0).coerceAtLeast(won)
+        val flawless = p.getInt("${prefix}_flawless", 0) + if (mistakes == 0 && hintsUsed == 0) 1 else 0
+        val prevBest = p.getLong("${prefix}_best_time", 0L)
+        val newBest = if (prevBest == 0L || elapsedSeconds < prevBest) elapsedSeconds else prevBest
+        val totalTime = p.getLong("${prefix}_total_time", 0L) + elapsedSeconds
+
+        val currentStreak = p.getInt("stats_current_streak", 0) + 1
+        val bestStreak = maxOf(p.getInt("stats_best_streak", 0), currentStreak)
+
+        p.edit()
+            .putInt("${prefix}_started", started)
+            .putInt("${prefix}_won", won)
+            .putInt("${prefix}_flawless", flawless)
+            .putLong("${prefix}_best_time", newBest)
+            .putLong("${prefix}_total_time", totalTime)
+            .putInt("stats_current_streak", currentStreak)
+            .putInt("stats_best_streak", bestStreak)
+            .apply()
+
+        return loadStats()
+    }
+
+    private fun loadStats(): UserStats {
+        val p = prefs ?: return UserStats()
+        val map = Difficulty.entries.associateWith { diff ->
+            val prefix = "stats_${diff.name}"
+            DifficultyStats(
+                difficulty = diff,
+                gamesStarted = p.getInt("${prefix}_started", 0),
+                gamesWon = p.getInt("${prefix}_won", 0),
+                flawlessWins = p.getInt("${prefix}_flawless", 0),
+                bestTimeSeconds = p.getLong("${prefix}_best_time", 0L),
+                totalWinTimeSeconds = p.getLong("${prefix}_total_time", 0L)
+            )
+        }
+        return UserStats(
+            currentStreak = p.getInt("stats_current_streak", 0),
+            bestStreak = p.getInt("stats_best_streak", 0),
+            byDifficulty = map
+        )
     }
 
     private fun buildCellList(): List<CellState> {
         val ruleConflicts = SudokuEngine.computeConflicts(values)
         return List(81) { i ->
             val v = values[i]
-            // Markiere sowohl direkte Regelkonflikte als auch Abweichungen von der eindeutigen Lösung
             val isWrong = v != 0 && (ruleConflicts[i] || (solution[i] != 0 && v != solution[i]))
             CellState(
                 index = i,
@@ -297,14 +436,14 @@ class GameViewModel : ViewModel() {
             .apply()
     }
 
-    private fun loadSavedGame(): Boolean {
+    private fun loadSavedGame(stats: UserStats): Boolean {
         val p = prefs ?: return false
         val valuesStr = p.getString("values", null) ?: return false
         val solutionStr = p.getString("solution", null) ?: return false
         val givensStr = p.getString("givens", null) ?: return false
         val notesStr = p.getString("notes", null) ?: return false
         val isWon = p.getBoolean("isWon", false)
-        if (isWon) return false // Nach gewonnenem Spiel beim Neustart direkt ein frisches Spiel öffnen
+        if (isWon) return false
 
         return try {
             val vList = valuesStr.split(",").map { it.toInt() }
@@ -318,6 +457,7 @@ class GameViewModel : ViewModel() {
             givens = gList.toBooleanArray()
             notes = nList.toIntArray()
             undoStack.clear()
+            winRecordedForCurrentGame = false
 
             val diffName = p.getString("difficulty", Difficulty.MEDIUM.name) ?: Difficulty.MEDIUM.name
             val diff = Difficulty.entries.find { it.name == diffName } ?: Difficulty.MEDIUM
@@ -331,9 +471,11 @@ class GameViewModel : ViewModel() {
                 mistakes = p.getInt("mistakes", 0),
                 hintsUsed = p.getInt("hints", 0),
                 isWon = false,
+                isNewBestTime = false,
                 isLoading = false,
                 canUndo = false,
-                completedDigits = computeCompletedDigits()
+                completedDigits = computeCompletedDigits(),
+                stats = stats
             )
             true
         } catch (_: Exception) {

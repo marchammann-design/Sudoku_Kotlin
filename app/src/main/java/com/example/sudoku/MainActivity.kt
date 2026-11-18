@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
 fun SudokuPaperScreen(vm: GameViewModel) {
     val state by vm.uiState.collectAsState()
     var showNewGameDialog by remember { mutableStateOf(false) }
+    var showStatsDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -77,6 +78,7 @@ fun SudokuPaperScreen(vm: GameViewModel) {
             difficulty = state.difficulty,
             elapsedSeconds = state.elapsedSeconds,
             mistakes = state.mistakes,
+            onStatsClick = { showStatsDialog = true },
             onNewGameClick = { showNewGameDialog = true }
         )
 
@@ -147,6 +149,16 @@ fun SudokuPaperScreen(vm: GameViewModel) {
         )
     }
 
+    // Dialog: Lokale Nutzer-Statistik
+    if (showStatsDialog) {
+        StatisticsPaperDialog(
+            stats = state.stats,
+            initialDifficulty = state.difficulty,
+            onResetStats = { vm.resetStatistics() },
+            onDismiss = { showStatsDialog = false }
+        )
+    }
+
     // Dialog: Rätsel gelöst!
     if (state.isWon) {
         VictoryPaperDialog(
@@ -154,7 +166,10 @@ fun SudokuPaperScreen(vm: GameViewModel) {
             elapsedSeconds = state.elapsedSeconds,
             mistakes = state.mistakes,
             hintsUsed = state.hintsUsed,
-            onPlayAgain = { diff -> vm.startNewGame(diff) }
+            isNewBestTime = state.isNewBestTime,
+            stats = state.stats,
+            onOpenStats = { showStatsDialog = true },
+            onPlayAgain = { diff -> vm.startNewGame(diff, countAbandon = false) }
         )
     }
 }
@@ -164,6 +179,7 @@ private fun NewspaperHeader(
     difficulty: Difficulty,
     elapsedSeconds: Long,
     mistakes: Int,
+    onStatsClick: () -> Unit,
     onNewGameClick: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -177,34 +193,53 @@ private fun NewspaperHeader(
                     text = "SUDOKU",
                     fontFamily = FontFamily.Serif,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 28.sp,
-                    letterSpacing = 3.sp,
+                    fontSize = 26.sp,
+                    letterSpacing = 2.5.sp,
                     color = InkBlack
                 )
                 Text(
                     text = "Klassische Papier-Edition",
                     fontFamily = FontFamily.Serif,
                     fontStyle = FontStyle.Italic,
-                    fontSize = 12.sp,
+                    fontSize = 11.5.sp,
                     color = InkMuted
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(PaperCard)
-                    .border(1.dp, InkBlack, RoundedCornerShape(4.dp))
-                    .clickable { onNewGameClick() }
-                    .padding(horizontal = 12.dp, vertical = 7.dp)
-            ) {
-                Text(
-                    text = "Neues Spiel",
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    color = InkBlack
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(PaperCard)
+                        .border(1.dp, InkBlack, RoundedCornerShape(4.dp))
+                        .clickable { onStatsClick() }
+                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        text = "Statistik",
+                        fontFamily = FontFamily.Serif,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.5.sp,
+                        color = InkBlack
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(PaperCard)
+                        .border(1.dp, InkBlack, RoundedCornerShape(4.dp))
+                        .clickable { onNewGameClick() }
+                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        text = "Neues Spiel",
+                        fontFamily = FontFamily.Serif,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.5.sp,
+                        color = InkBlack
+                    )
+                }
             }
         }
 
@@ -552,6 +587,205 @@ private fun NumberInputBar(
 }
 
 @Composable
+private fun StatisticsPaperDialog(
+    stats: UserStats,
+    initialDifficulty: Difficulty,
+    onResetStats: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selectedDiff by remember { mutableStateOf(initialDifficulty) }
+    var confirmReset by remember { mutableStateOf(false) }
+    val diffStats = stats.byDifficulty[selectedDiff] ?: DifficultyStats(selectedDiff)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = PaperBackground,
+        titleContentColor = InkBlack,
+        textContentColor = InkBlack,
+        title = {
+            Column {
+                Text(
+                    text = "Spieler-Statistik",
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                HorizontalDivider(thickness = 1.2.dp, color = InkBlack)
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Serien-Übersicht (global über alle Stufen)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(PaperCard)
+                        .border(1.dp, BorderThin, RoundedCornerShape(6.dp))
+                        .padding(vertical = 8.dp, horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "${stats.currentStreak}",
+                            fontFamily = FontFamily.Serif,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = PenBlue
+                        )
+                        Text(
+                            text = "Aktuelle Serie",
+                            fontFamily = FontFamily.Serif,
+                            fontSize = 11.sp,
+                            color = InkMuted
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "${stats.bestStreak}",
+                            fontFamily = FontFamily.Serif,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = InkBlack
+                        )
+                        Text(
+                            text = "Beste Serie",
+                            fontFamily = FontFamily.Serif,
+                            fontSize = 11.sp,
+                            color = InkMuted
+                        )
+                    }
+                }
+
+                // Tabs für die 4 Schwierigkeitsgrade
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Difficulty.entries.forEach { diff ->
+                        val isSelected = diff == selectedDiff
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(if (isSelected) InkBlack else PaperCard)
+                                .border(1.dp, InkBlack, RoundedCornerShape(4.dp))
+                                .clickable { selectedDiff = diff }
+                                .padding(vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = diff.label,
+                                fontFamily = FontFamily.Serif,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 11.5.sp,
+                                color = if (isSelected) PaperBackground else InkBlack,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
+                // Kennzahlen der gewählten Stufe
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(PaperCard)
+                        .border(1.dp, InkBlack, RoundedCornerShape(6.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    StatRow("Begonnene Spiele", "${diffStats.gamesStarted}")
+                    StatRow("Gelöste Rätsel", "${diffStats.gamesWon} (${diffStats.winRatePercent} %)")
+                    StatRow("Fehlerfrei gelöst", "${diffStats.flawlessWins}")
+                    HorizontalDivider(thickness = 0.5.dp, color = BorderThin)
+                    StatRow(
+                        "Beste Zeit",
+                        if (diffStats.bestTimeSeconds > 0L) formatTime(diffStats.bestTimeSeconds) else "—"
+                    )
+                    StatRow(
+                        "Durchschnittszeit",
+                        if (diffStats.averageTimeSeconds > 0L) formatTime(diffStats.averageTimeSeconds) else "—"
+                    )
+                }
+
+                if (confirmReset) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Wirklich zurücksetzen?",
+                            fontFamily = FontFamily.Serif,
+                            fontSize = 12.sp,
+                            color = StampRed
+                        )
+                        TextButton(onClick = {
+                            onResetStats()
+                            confirmReset = false
+                        }) {
+                            Text(
+                                text = "Ja, löschen",
+                                fontFamily = FontFamily.Serif,
+                                fontWeight = FontWeight.Bold,
+                                color = StampRed
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            if (!confirmReset) {
+                TextButton(onClick = { confirmReset = true }) {
+                    Text(
+                        text = "Zurücksetzen",
+                        fontFamily = FontFamily.Serif,
+                        color = InkMuted,
+                        fontSize = 12.5.sp
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "Schließen",
+                    fontFamily = FontFamily.Serif,
+                    color = InkBlack,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    )
+}
+
+@Composable
+private fun StatRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            fontFamily = FontFamily.Serif,
+            fontSize = 13.5.sp,
+            color = InkMuted
+        )
+        Text(
+            text = value,
+            fontFamily = FontFamily.Serif,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.5.sp,
+            color = InkBlack
+        )
+    }
+}
+
+@Composable
 private fun NewGamePaperDialog(
     currentDifficulty: Difficulty,
     onSelectDifficulty: (Difficulty) -> Unit,
@@ -637,8 +871,12 @@ private fun VictoryPaperDialog(
     elapsedSeconds: Long,
     mistakes: Int,
     hintsUsed: Int,
+    isNewBestTime: Boolean,
+    stats: UserStats,
+    onOpenStats: () -> Unit,
     onPlayAgain: (Difficulty) -> Unit
 ) {
+    val diffStats = stats.byDifficulty[difficulty]
     AlertDialog(
         onDismissRequest = {},
         containerColor = PaperBackground,
@@ -647,10 +885,11 @@ private fun VictoryPaperDialog(
         title = {
             Column {
                 Text(
-                    text = "Rätsel gelöst!",
+                    text = if (isNewBestTime) "Neuer Rekord!" else "Rätsel gelöst!",
                     fontFamily = FontFamily.Serif,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp
+                    fontSize = 22.sp,
+                    color = if (isNewBestTime) PenBlue else InkBlack
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 HorizontalDivider(thickness = 1.5.dp, color = InkBlack)
@@ -664,21 +903,46 @@ private fun VictoryPaperDialog(
                     fontSize = 14.sp,
                     color = InkBlack
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "• Schwierigkeit: ${difficulty.label}",
                     fontFamily = FontFamily.Serif,
                     fontSize = 14.sp
                 )
                 Text(
-                    text = "• benötigte Zeit: ${formatTime(elapsedSeconds)}",
+                    text = "• Zeit: ${formatTime(elapsedSeconds)}" +
+                        if (isNewBestTime) " (Neue Bestzeit!)" else "",
                     fontFamily = FontFamily.Serif,
+                    fontWeight = if (isNewBestTime) FontWeight.Bold else FontWeight.Normal,
                     fontSize = 14.sp
                 )
+                if (diffStats != null && diffStats.bestTimeSeconds > 0L) {
+                    Text(
+                        text = "• Beste Zeit (${difficulty.label}): ${formatTime(diffStats.bestTimeSeconds)}",
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 13.5.sp,
+                        color = InkMuted
+                    )
+                }
                 Text(
                     text = "• Fehler: $mistakes  |  Tipps: $hintsUsed",
                     fontFamily = FontFamily.Serif,
                     fontSize = 14.sp
+                )
+                Text(
+                    text = "• Aktuelle Siegesserie: ${stats.currentStreak}",
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 14.sp
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onOpenStats) {
+                Text(
+                    text = "Statistik",
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.SemiBold,
+                    color = InkBlack
                 )
             }
         },
