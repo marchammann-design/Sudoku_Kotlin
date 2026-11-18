@@ -53,7 +53,11 @@ Das Interface orientiert sich an einem hochwertigen Rätselheft oder einer Tages
 - **Fehler-Feedback & Spielsteuerung:**
   - **Sofortige Regel-Konflikt-Anzeige:** Doppelte Zahlen in derselben Zeile, Spalte oder im 3×3-Block (sowie auf Wunsch Abweichungen von der Lösung) werden sofort in dezentem Stempel-Rot (`#A83232`) markiert.
   - **Timer & Neues Spiel:** Dezente Zeitanzeige oben sowie Dialog für *Neues Spiel* (Leicht, Mittel, Schwer, Experte).
-  - **Auto-Save & Sieg-Erkennung:** Das laufende Spiel (inkl. Notizen und Timer) wird automatisch gespeichert; bei vollständigem, fehlerfreiem Gitter erscheint eine Glückwunsch-Ansicht.
+  - **Auto-Save & Sieg-Erkennung:** Das laufende Spiel (inkl. Notizen und Timer) wird automatisch gespeichert; bei vollständigem, fehlerfreiem Gitter erscheint eine Glückwunsch-Ansicht (inkl. Hinweis bei neuer Bestzeit).
+- **Lokale Nutzer-Statistik (`SharedPreferences`):**
+  - Eigener **„Statistik“-Button** in der Zeitungs-Kopfzeile mit Auswertungs-Tabs für *Leicht*, *Mittel*, *Schwer* und *Experte*.
+  - Erfasst pro Schwierigkeitsgrad: **Begonnene Spiele**, **Gelöste Rätsel** (inkl. Gewinnquote in `%`), **Fehlerfrei gelöste Spiele** (0 Fehler, 0 Tipps), **Beste Zeit (Rekord)** und **Durchschnittszeit**.
+  - Übergreifende **Siegesserie (Aktuelle & Beste Streak)** sowie eine Reset-Funktion mit Sicherheitsabfrage.
 
 ---
 
@@ -64,6 +68,8 @@ Um den Build schlank zu halten und beim Erstellen möglichst wenige Tokens zu ve
 ```text
 d:\Sudoku\
 ├── PLAN.md
+├── README.md
+├── sudoku.apk                  # Fertig gebaute, direkt installierbare Android-APK
 ├── build.gradle.kts
 ├── settings.gradle.kts
 ├── gradle.properties
@@ -73,23 +79,24 @@ d:\Sudoku\
         ├── AndroidManifest.xml
         └── java/com/example/sudoku/
             ├── SudokuEngine.kt      # Generator, Backtracking-Solver, 4 Schwierigkeitsgrade
-            ├── GameViewModel.kt     # State, Undo-Stack, Notizen-Logik, Konfliktprüfung, Auto-Save, Timer
-            └── MainActivity.kt      # Papier-Theme, 9x9 Zeitungs-Grid, Notiz-Rendering, Toolbar & Zahlenpad
+            ├── GameViewModel.kt     # GameUiState, Undo-Stack, Notizen, Auto-Save, Timer & Statistik
+            └── MainActivity.kt      # Papier-Theme, 9x9 Zeitungs-Grid, Statistik-Dialog, Toolbar & Zahlenpad
 ```
 
 ---
 
-## 6. Umsetzungs-Phasen (Roadmap)
+## 6. Umsetzungs-Phasen (Roadmap – Abgeschlossen ✅)
 
-1. **Phase 1 – Android-Projekt-Setup:** Gradle-Konfiguration (kompatibel mit deinem installierten JDK & Android SDK) und `AndroidManifest.xml` anlegen.
-2. **Phase 2 – Sudoku-Engine (`SudokuEngine.kt`):** Backtracking-Generator & eindeutiger Lösungs-Prüfer für *Leicht*, *Mittel*, *Schwer* und *Experte*.
-3. **Phase 3 – Spiellogik (`GameViewModel.kt`):** Spielzustand, Notiz-Modus mit automatischer Kandidaten-Bereinigung, Undo-Verlauf, Konflikt-Erkennung, Timer und Auto-Save.
-4. **Phase 4 – Papier-UI (`MainActivity.kt`):** Zeitungs-Design mit Serifenschrift, 9×9-Raster, Zahlen-Hervorhebung, Werkzeugleiste (Undo, Löschen, Notizen, Tipp) und Ziffernblock.
-5. **Phase 5 – APK-Build:** Kompilieren der fertigen `.apk` via Gradle und Bereitstellung im Hauptverzeichnis `d:\Sudoku\sudoku.apk`.
+1. **Phase 1 – Android-Projekt-Setup (✅):** Gradle-Konfiguration (Android SDK 35) und `AndroidManifest.xml` eingerichtet.
+2. **Phase 2 – Sudoku-Engine (`SudokuEngine.kt`) (✅):** Backtracking-Generator & eindeutiger Lösungs-Prüfer für *Leicht*, *Mittel*, *Schwer* und *Experte*.
+3. **Phase 3 – Spiellogik & Statistik (`GameViewModel.kt`) (✅):** `GameUiState` (`StateFlow`), Notiz-Modus mit automatischer Kandidaten-Bereinigung, Undo-Verlauf, Konflikt-Erkennung, Timer, Auto-Save und lokale Spieler-Statistik pro Schwierigkeitsgrad.
+4. **Phase 4 – Papier-UI (`MainActivity.kt`) (✅):** Zeitungs-Design mit Serifenschrift, 9×9-Raster, Zahlen-Hervorhebung, Statistik-Dialog, Werkzeugleiste (Undo, Löschen, Notizen, Tipp) und Ziffernblock.
+5. **Phase 5 – APK-Build & GitHub-Release (✅):** Kompilierte `.apk` unter `d:\Sudoku\sudoku.apk` bereitgestellt und samt `README.md` auf GitHub gepusht.
 
 ---
 
 ## 7. Festgelegte Standards (Entscheidungen)
 - **Notizen & Undo:** Aktiviert (Branchenstandard bei Sudoku-Apps, inkl. automatischem Entfernen von Notizen in Zeile/Spalte/Block nach Zahleneingabe).
 - **Fehler-Anzeige:** Sofortiges visuelles Feedback bei Regelkonflikten (Stempel-Rot) + Hervorhebung gleicher Zahlen auf dem Brett.
+- **Lokale Statistik:** Dauerhaft lokal gespeichert pro Schwierigkeitsgrad (Spiele, Siegrate, fehlerfreie Siege, Bestzeit, Durchschnittszeit, Siegesserie).
 - **Architektur:** Kompakte 3-Dateien-Struktur für minimalen Token-Verbrauch und schnelle Wartbarkeit.
