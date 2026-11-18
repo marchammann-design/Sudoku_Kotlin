@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Papier-Karte für das 3x3 Sudoku-Gitter (Safe-Zone: 24..84) -->
+    <path
+        android:fillColor="#F6F1E7"
+        android:pathData="M24,24h60v60h-60z" />
+
+    <!-- Schachbrettartige Papier-Schattierung einzelner Felder -->
+    <path
+        android:fillColor="#EFE8D8"
+        android:pathData="M44,24h20v20h-20zM24,44h20v20h-20zM64,44h20v20h-20zM44,64h20v20h-20z" />
+
+    <!-- Ockerfarbene Hervorhebung der mittleren Zelle (wie ausgewähltes Feld im Spiel) -->
+    <path
+        android:fillColor="#E0C590"
+        android:pathData="M44,44h20v20h-20z" />
+
+    <!-- Feine innere Gitterlinien -->
+    <path
+        android:fillColor="#B5AA99"
+        android:pathData="M43.4,24h1.2v60h-1.2zM63.4,24h1.2v60h-1.2zM24,43.4h60v1.2h-60zM24,63.4h60v1.2h-60z" />
+
+    <!-- Kräftiger äußerer Drucktinten-Rahmen (#1E1C1A) -->
+    <path
+        android:fillColor="#1E1C1A"
+        android:pathData="M23,23h62v2.4h-62zM23,82.6h62v2.4h-62zM23,23h2.4v62h-2.4zM82.6,23h2.4v62h-2.4z" />
+
+    <!-- Ziffer "1" oben links (Klassische Serifen-Optik in Druckschwarz #1E1C1A) -->
+    <path
+        android:fillColor="#1E1C1A"
+        android:pathData="M31.2,30.5 L34.8,28.8 L35.2,28.8 L35.2,37.8 L37.2,37.8 L37.2,39.2 L31.2,39.2 L31.2,37.8 L33.2,37.8 L33.2,31.2 L31.2,31.8 Z" />
+
+    <!-- Ziffer "9" in der Mitte (Füllfederhalter-Blau #1B4B78 als Spieler-Eintrag) -->
+    <path
+        android:fillColor="#1B4B78"
+        android:pathData="M54,48.2 C51.2,48.2 49.4,50.0 49.4,52.5 C49.4,54.8 51.0,56.3 53.3,56.3 C54.5,56.3 55.5,55.8 56.1,55.0 C55.8,57.4 54.4,58.8 52.3,58.8 C51.4,58.8 50.7,58.5 50.2,58.1 L49.5,59.5 C50.3,60.0 51.3,60.3 52.5,60.3 C56.0,60.3 58.4,57.7 58.4,53.6 C58.4,50.1 56.6,48.2 54,48.2 Z M53.8,54.8 C52.3,54.8 51.5,53.8 51.5,52.4 C51.5,50.9 52.4,49.8 53.9,49.8 C55.4,49.8 56.2,51.0 56.2,52.7 C56.2,53.9 55.2,54.8 53.8,54.8 Z" />
+
+    <!-- Ziffer "7" unten rechts (Druckschwarz #1E1C1A) -->
+    <path
+        android:fillColor="#1E1C1A"
+        android:pathData="M70.2,69.0 L78.2,69.0 L78.2,70.3 L73.6,79.4 L71.6,79.4 L76.1,70.7 L71.6,70.7 L71.2,72.2 L70.0,72.2 Z" />
+</vector>

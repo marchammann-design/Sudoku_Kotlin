@@ -77,6 +77,7 @@ d:\Sudoku\
     ├── build.gradle.kts
     └── src/main/
         ├── AndroidManifest.xml
+        ├── res/                     # Adaptives App-Icon im Papier-/Zeitungs-Stil
         └── java/com/example/sudoku/
             ├── SudokuEngine.kt      # Generator, Backtracking-Solver, 4 Schwierigkeitsgrade
             ├── GameViewModel.kt     # GameUiState, Undo-Stack, Notizen, Auto-Save, Timer & Statistik

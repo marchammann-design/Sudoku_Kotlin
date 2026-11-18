@@ -51,6 +51,7 @@ Sudoku_Kotlin/
     ├── build.gradle.kts        # App-Abhängigkeiten (Jetpack Compose, Material 3, ViewModel)
     └── src/main/
         ├── AndroidManifest.xml
+        ├── res/                # Adaptives App-Icon im Papier- & Zeitungs-Design
         └── java/com/example/sudoku/
             ├── SudokuEngine.kt # Zufalls-Generator, Backtracking-Solver & Konfliktprüfung
             ├── GameViewModel.kt# UI-State (StateFlow), Undo-Stack, Notizen, Auto-Save & Statistik
