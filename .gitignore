@@ -1,0 +1,11 @@
+# Gradle & Android Build-Verzeichnisse
+.gradle/
+build/
+app/build/
+.kotlin/
+
+# Lokale SDK-Pfade & IDE-Dateien
+local.properties
+.idea/
+*.iml
+.DS_Store
