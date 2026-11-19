@@ -52,8 +52,8 @@ Das Interface orientiert sich an einem hochwertigen Rätselheft oder einer Tages
   - **Tipp (Hint):** Füllt auf Wunsch das aktuell ausgewählte (oder ein zufälliges) leeres Feld mit der korrekten Zahl.
 - **Fehler-Feedback & Spielsteuerung:**
   - **Sofortige Regel-Konflikt-Anzeige:** Doppelte Zahlen in derselben Zeile, Spalte oder im 3×3-Block (sowie auf Wunsch Abweichungen von der Lösung) werden sofort in dezentem Stempel-Rot (`#A83232`) markiert.
-  - **Timer & Neues Spiel:** Dezente Zeitanzeige oben sowie Dialog für *Neues Spiel* (Leicht, Mittel, Schwer, Experte).
-  - **Auto-Save & Sieg-Erkennung:** Das laufende Spiel (inkl. Notizen und Timer) wird automatisch gespeichert; bei vollständigem, fehlerfreiem Gitter erscheint eine Glückwunsch-Ansicht (inkl. Hinweis bei neuer Bestzeit).
+  - **Timer & Neues Spiel:** Dezente Zeitanzeige oben sowie Dialog für *Neues Spiel* (Leicht, Mittel, Schwer, Experte). Beim ersten App-Start (oder wenn kein laufendes Spiel gespeichert ist) fragt die App zuerst nach dem gewünschten Schwierigkeitsgrad, statt ungefragt ein Spiel zu starten.
+  - **Auto-Save & Sieg-Erkennung:** Das laufende Spiel (inkl. Notizen und Timer) wird automatisch gespeichert; bei vollständigem, fehlerfreiem Gitter erscheint eine Glückwunsch-Ansicht (inkl. Hinweis bei neuer Bestzeit und direkter Schwierigkeitsauswahl für das nächste Spiel).
 - **Lokale Nutzer-Statistik (`SharedPreferences`):**
   - Eigener **„Statistik“-Button** in der Zeitungs-Kopfzeile mit Auswertungs-Tabs für *Leicht*, *Mittel*, *Schwer* und *Experte*.
   - Erfasst pro Schwierigkeitsgrad: **Begonnene Spiele**, **Gelöste Rätsel** (inkl. Gewinnquote in `%`), **Fehlerfrei gelöste Spiele** (0 Fehler, 0 Tipps), **Beste Zeit (Rekord)** und **Durchschnittszeit**.

@@ -78,11 +78,12 @@ fun SudokuPaperScreen(vm: GameViewModel) {
             difficulty = state.difficulty,
             elapsedSeconds = state.elapsedSeconds,
             mistakes = state.mistakes,
+            isChoosingDifficulty = state.isChoosingDifficulty,
             onStatsClick = { showStatsDialog = true },
             onNewGameClick = { showNewGameDialog = true }
         )
 
-        // 2. 9x9 Sudoku-Raster im Zeitungsdruck-Stil
+        // 2. 9x9 Sudoku-Raster oder Start-Auswahl
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -137,15 +138,23 @@ fun SudokuPaperScreen(vm: GameViewModel) {
         }
     }
 
-    // Dialog: Schwierigkeitsgrad wählen / Neues Spiel
-    if (showNewGameDialog) {
+    // Dialog: Schwierigkeitsgrad wählen (beim App-Start oder über "Neues Spiel")
+    if (showNewGameDialog || state.isChoosingDifficulty) {
         NewGamePaperDialog(
             currentDifficulty = state.difficulty,
+            isInitialStart = state.isChoosingDifficulty,
             onSelectDifficulty = { diff ->
                 showNewGameDialog = false
-                vm.startNewGame(diff)
+                vm.startNewGame(
+                    difficulty = diff,
+                    countAbandon = !state.isChoosingDifficulty
+                )
             },
-            onDismiss = { showNewGameDialog = false }
+            onDismiss = {
+                if (!state.isChoosingDifficulty) {
+                    showNewGameDialog = false
+                }
+            }
         )
     }
 
@@ -159,7 +168,7 @@ fun SudokuPaperScreen(vm: GameViewModel) {
         )
     }
 
-    // Dialog: Rätsel gelöst!
+    // Dialog: Rätsel gelöst! (mit direkter Auswahl des nächsten Schwierigkeitsgrads)
     if (state.isWon) {
         VictoryPaperDialog(
             difficulty = state.difficulty,
@@ -169,7 +178,7 @@ fun SudokuPaperScreen(vm: GameViewModel) {
             isNewBestTime = state.isNewBestTime,
             stats = state.stats,
             onOpenStats = { showStatsDialog = true },
-            onPlayAgain = { diff -> vm.startNewGame(diff, countAbandon = false) }
+            onPlayAgain = { nextDiff -> vm.startNewGame(nextDiff, countAbandon = false) }
         )
     }
 }
@@ -179,6 +188,7 @@ private fun NewspaperHeader(
     difficulty: Difficulty,
     elapsedSeconds: Long,
     mistakes: Int,
+    isChoosingDifficulty: Boolean,
     onStatsClick: () -> Unit,
     onNewGameClick: () -> Unit
 ) {
@@ -256,7 +266,7 @@ private fun NewspaperHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Stufe: ${difficulty.label}",
+                text = if (isChoosingDifficulty) "Stufe: —" else "Stufe: ${difficulty.label}",
                 fontFamily = FontFamily.Serif,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp,
@@ -788,18 +798,19 @@ private fun StatRow(label: String, value: String) {
 @Composable
 private fun NewGamePaperDialog(
     currentDifficulty: Difficulty,
+    isInitialStart: Boolean,
     onSelectDifficulty: (Difficulty) -> Unit,
     onDismiss: () -> Unit
 ) {
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isInitialStart) onDismiss() },
         containerColor = PaperBackground,
         titleContentColor = InkBlack,
         textContentColor = InkBlack,
         title = {
             Column {
                 Text(
-                    text = "Neues Rätsel wählen",
+                    text = if (isInitialStart) "Schwierigkeitsgrad wählen" else "Neues Rätsel wählen",
                     fontFamily = FontFamily.Serif,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp
@@ -811,14 +822,18 @@ private fun NewGamePaperDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Jedes Sudoku wird frisch generiert und hat garantiert eine eindeutige Lösung:",
+                    text = if (isInitialStart) {
+                        "Willkommen! Wähle eine Schwierigkeitsstufe für dein neues Sudoku:"
+                    } else {
+                        "Jedes Sudoku wird frisch generiert und hat garantiert eine eindeutige Lösung:"
+                    },
                     fontFamily = FontFamily.Serif,
                     fontSize = 13.sp,
                     color = InkMuted
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Difficulty.entries.forEach { diff ->
-                    val isCurrent = diff == currentDifficulty
+                    val isCurrent = !isInitialStart && diff == currentDifficulty
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -853,13 +868,15 @@ private fun NewGamePaperDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(
-                    text = "Abbrechen",
-                    fontFamily = FontFamily.Serif,
-                    color = InkBlack,
-                    fontWeight = FontWeight.SemiBold
-                )
+            if (!isInitialStart) {
+                TextButton(onClick = onDismiss) {
+                    Text(
+                        text = "Abbrechen",
+                        fontFamily = FontFamily.Serif,
+                        color = InkBlack,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
     )
@@ -903,63 +920,90 @@ private fun VictoryPaperDialog(
                     fontSize = 14.sp,
                     color = InkBlack
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "• Schwierigkeit: ${difficulty.label}",
                     fontFamily = FontFamily.Serif,
-                    fontSize = 14.sp
+                    fontSize = 13.5.sp
                 )
                 Text(
                     text = "• Zeit: ${formatTime(elapsedSeconds)}" +
                         if (isNewBestTime) " (Neue Bestzeit!)" else "",
                     fontFamily = FontFamily.Serif,
                     fontWeight = if (isNewBestTime) FontWeight.Bold else FontWeight.Normal,
-                    fontSize = 14.sp
+                    fontSize = 13.5.sp
                 )
                 if (diffStats != null && diffStats.bestTimeSeconds > 0L) {
                     Text(
                         text = "• Beste Zeit (${difficulty.label}): ${formatTime(diffStats.bestTimeSeconds)}",
                         fontFamily = FontFamily.Serif,
-                        fontSize = 13.5.sp,
+                        fontSize = 13.sp,
                         color = InkMuted
                     )
                 }
                 Text(
                     text = "• Fehler: $mistakes  |  Tipps: $hintsUsed",
                     fontFamily = FontFamily.Serif,
-                    fontSize = 14.sp
+                    fontSize = 13.5.sp
                 )
                 Text(
                     text = "• Aktuelle Siegesserie: ${stats.currentStreak}",
                     fontFamily = FontFamily.Serif,
-                    fontSize = 14.sp
+                    fontSize = 13.5.sp
                 )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onOpenStats) {
+
+                Spacer(modifier = Modifier.height(6.dp))
+                HorizontalDivider(thickness = 0.8.dp, color = BorderThin)
+                Spacer(modifier = Modifier.height(2.dp))
+
                 Text(
-                    text = "Statistik",
+                    text = "Nächstes Spiel starten:",
                     fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
                     color = InkBlack
                 )
+
+                // 2x2 Auswahl für den nächsten Schwierigkeitsgrad direkt im Gewinn-Dialog
+                val diffs = Difficulty.entries
+                for (row in 0 until 2) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        for (col in 0 until 2) {
+                            val d = diffs[row * 2 + col]
+                            val isSameDiff = d == difficulty
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(if (isSameDiff) InkBlack else PaperCard)
+                                    .border(1.dp, InkBlack, RoundedCornerShape(6.dp))
+                                    .clickable { onPlayAgain(d) }
+                                    .padding(vertical = 9.dp, horizontal = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = d.label,
+                                    fontFamily = FontFamily.Serif,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.5.sp,
+                                    color = if (isSameDiff) PaperBackground else InkBlack
+                                )
+                            }
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(InkBlack)
-                    .clickable { onPlayAgain(difficulty) }
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
-            ) {
+            TextButton(onClick = onOpenStats) {
                 Text(
-                    text = "Neues Spiel (${difficulty.label})",
+                    text = "Statistik ansehen",
                     fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    color = PaperBackground,
-                    fontSize = 14.sp
+                    fontWeight = FontWeight.SemiBold,
+                    color = InkBlack
                 )
             }
         }

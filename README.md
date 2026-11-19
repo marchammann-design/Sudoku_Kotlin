@@ -24,7 +24,8 @@ Eine schlanke, werbefreie und komplett offline spielbare **Sudoku-App für Andro
   - **Intelligente Hervorhebung:** Markiert automatisch Zeile, Spalte, 3×3-Block sowie identische Zahlen auf dem gesamten Spielfeld. Bereits vollständig platzierte Ziffern (9×) werden auf der Zahlenleiste ausgegraut.
   - **Sofortige Konflikt-Anzeige:** Regelverstöße und Fehler werden dezent in Stempel-Rot hervorgehoben.
 - **Auto-Save & Lokale Spieler-Statistik:**
-  - Laufende Spiele (inkl. Notizen und Timer) werden automatisch lokal gespeichert.
+  - Laufende Spiele (inkl. Notizen und Timer) werden automatisch lokal gespeichert. Ist kein laufendes Spiel vorhanden, fragt die App beim Start zuerst nach dem gewünschten Schwierigkeitsgrad (kein ungewolltes Auto-Start-Spiel).
+  - Im Gewinn-Dialog kann direkt der Schwierigkeitsgrad für die nächste Runde gewählt werden.
   - **Statistik pro Schwierigkeitsgrad:** Begonnene & gelöste Rätsel, Gewinnquote in `%`, fehlerfreie Siege, persönliche Bestzeit, Durchschnittszeit sowie aktuelle & beste Siegesserie (Streak).
 
 ---

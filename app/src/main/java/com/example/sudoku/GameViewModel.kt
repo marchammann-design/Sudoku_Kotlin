@@ -61,7 +61,8 @@ data class GameUiState(
     val hintsUsed: Int = 0,
     val isWon: Boolean = false,
     val isNewBestTime: Boolean = false,
-    val isLoading: Boolean = true,
+    val isLoading: Boolean = false,
+    val isChoosingDifficulty: Boolean = true,
     val canUndo: Boolean = false,
     val completedDigits: Set<Int> = emptySet(),
     val stats: UserStats = UserStats()
@@ -78,6 +79,7 @@ class GameViewModel : ViewModel() {
     private var notes = IntArray(81)
     private val undoStack = ArrayDeque<BoardSnapshot>()
     private var winRecordedForCurrentGame = false
+    private var gameStartedRecorded = false
 
     private var prefs: SharedPreferences? = null
     private var timerJob: Job? = null
@@ -86,9 +88,13 @@ class GameViewModel : ViewModel() {
         if (prefs != null) return
         prefs = context.getSharedPreferences("sudoku_paper_prefs", Context.MODE_PRIVATE)
         val loadedStats = loadStats()
-        _uiState.value = _uiState.value.copy(stats = loadedStats)
         if (!loadSavedGame(loadedStats)) {
-            startNewGame(Difficulty.MEDIUM, countAbandon = false)
+            // Kein laufendes Spiel vorhanden -> Nutzer wählt zuerst den Schwierigkeitsgrad
+            _uiState.value = GameUiState(
+                isLoading = false,
+                isChoosingDifficulty = true,
+                stats = loadedStats
+            )
         } else {
             startTimer()
         }
@@ -100,13 +106,14 @@ class GameViewModel : ViewModel() {
     ) {
         timerJob?.cancel()
         val prevState = _uiState.value
-        // Falls das vorherige Spiel begonnen (mindestens 1 Zug gemacht) und nicht gelöst wurde, Serie zurücksetzen
-        if (countAbandon && !prevState.isLoading && !prevState.isWon && undoStack.isNotEmpty()) {
+        // Falls das vorherige Spiel aktiv begonnen wurde und nicht gelöst wurde -> Serie zurücksetzen
+        if (countAbandon && !prevState.isChoosingDifficulty && !prevState.isLoading && !prevState.isWon && gameStartedRecorded) {
             resetCurrentStreak()
         }
 
         _uiState.value = _uiState.value.copy(
             isLoading = true,
+            isChoosingDifficulty = false,
             isWon = false,
             isNewBestTime = false,
             selectedIndex = -1
@@ -121,7 +128,8 @@ class GameViewModel : ViewModel() {
             notes = IntArray(81)
             undoStack.clear()
             winRecordedForCurrentGame = false
-
+            // Da der Nutzer den Schwierigkeitsgrad explizit gewählt hat, zählt das Spiel als gestartet
+            gameStartedRecorded = true
             val updatedStats = recordGameStarted(difficulty)
 
             _uiState.value = GameUiState(
@@ -135,6 +143,7 @@ class GameViewModel : ViewModel() {
                 isWon = false,
                 isNewBestTime = false,
                 isLoading = false,
+                isChoosingDifficulty = false,
                 canUndo = false,
                 completedDigits = computeCompletedDigits(),
                 stats = updatedStats
@@ -150,7 +159,7 @@ class GameViewModel : ViewModel() {
             while (true) {
                 delay(1000L)
                 val current = _uiState.value
-                if (!current.isWon && !current.isLoading) {
+                if (!current.isWon && !current.isLoading && !current.isChoosingDifficulty) {
                     _uiState.value = current.copy(elapsedSeconds = current.elapsedSeconds + 1)
                 }
             }
@@ -158,19 +167,22 @@ class GameViewModel : ViewModel() {
     }
 
     fun selectCell(index: Int) {
-        if (index in 0..80) {
-            _uiState.value = _uiState.value.copy(selectedIndex = index)
+        val state = _uiState.value
+        if (!state.isChoosingDifficulty && index in 0..80) {
+            _uiState.value = state.copy(selectedIndex = index)
         }
     }
 
     fun toggleNoteMode() {
-        _uiState.value = _uiState.value.copy(isNoteMode = !_uiState.value.isNoteMode)
+        val state = _uiState.value
+        if (state.isChoosingDifficulty) return
+        _uiState.value = state.copy(isNoteMode = !state.isNoteMode)
     }
 
     fun inputNumber(number: Int) {
         val state = _uiState.value
         val idx = state.selectedIndex
-        if (state.isWon || state.isLoading || idx !in 0..80 || givens[idx]) return
+        if (state.isChoosingDifficulty || state.isWon || state.isLoading || idx !in 0..80 || givens[idx]) return
 
         pushUndo()
 
@@ -208,7 +220,7 @@ class GameViewModel : ViewModel() {
     fun eraseSelected() {
         val state = _uiState.value
         val idx = state.selectedIndex
-        if (state.isWon || state.isLoading || idx !in 0..80 || givens[idx]) return
+        if (state.isChoosingDifficulty || state.isWon || state.isLoading || idx !in 0..80 || givens[idx]) return
         if (values[idx] == 0 && notes[idx] == 0) return
 
         pushUndo()
@@ -219,7 +231,7 @@ class GameViewModel : ViewModel() {
 
     fun undo() {
         val state = _uiState.value
-        if (state.isWon || state.isLoading || undoStack.isEmpty()) return
+        if (state.isChoosingDifficulty || state.isWon || state.isLoading || undoStack.isEmpty()) return
         val snapshot = undoStack.removeLast()
         values = snapshot.values
         notes = snapshot.notes
@@ -228,7 +240,7 @@ class GameViewModel : ViewModel() {
 
     fun useHint() {
         val state = _uiState.value
-        if (state.isWon || state.isLoading) return
+        if (state.isChoosingDifficulty || state.isWon || state.isLoading) return
 
         val currentIdx = state.selectedIndex
         val targetIdx = if (currentIdx in 0..80 && !givens[currentIdx] && values[currentIdx] != solution[currentIdx]) {
@@ -423,6 +435,7 @@ class GameViewModel : ViewModel() {
     private fun saveGame() {
         val p = prefs ?: return
         val state = _uiState.value
+        if (state.isChoosingDifficulty) return
         p.edit()
             .putString("values", values.joinToString(","))
             .putString("solution", solution.joinToString(","))
@@ -443,6 +456,7 @@ class GameViewModel : ViewModel() {
         val givensStr = p.getString("givens", null) ?: return false
         val notesStr = p.getString("notes", null) ?: return false
         val isWon = p.getBoolean("isWon", false)
+        // Falls das letzte Spiel bereits gewonnen wurde -> beim App-Start kein Auto-Spiel, sondern Schwierigkeit fragen!
         if (isWon) return false
 
         return try {
@@ -458,6 +472,7 @@ class GameViewModel : ViewModel() {
             notes = nList.toIntArray()
             undoStack.clear()
             winRecordedForCurrentGame = false
+            gameStartedRecorded = true
 
             val diffName = p.getString("difficulty", Difficulty.MEDIUM.name) ?: Difficulty.MEDIUM.name
             val diff = Difficulty.entries.find { it.name == diffName } ?: Difficulty.MEDIUM
@@ -473,6 +488,7 @@ class GameViewModel : ViewModel() {
                 isWon = false,
                 isNewBestTime = false,
                 isLoading = false,
+                isChoosingDifficulty = false,
                 canUndo = false,
                 completedDigits = computeCompletedDigits(),
                 stats = stats
