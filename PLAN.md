@@ -86,13 +86,13 @@ d:\Sudoku\
 
 ---
 
-## 6. Umsetzungs-Phasen (Roadmap – Abgeschlossen ✅)
+## 6. Umsetzungs-Phasen (Roadmap – Abgeschlossen)
 
-1. **Phase 1 – Android-Projekt-Setup (✅):** Gradle-Konfiguration (Android SDK 35) und `AndroidManifest.xml` eingerichtet.
-2. **Phase 2 – Sudoku-Engine (`SudokuEngine.kt`) (✅):** Backtracking-Generator & eindeutiger Lösungs-Prüfer für *Leicht*, *Mittel*, *Schwer* und *Experte*.
-3. **Phase 3 – Spiellogik & Statistik (`GameViewModel.kt`) (✅):** `GameUiState` (`StateFlow`), Notiz-Modus mit automatischer Kandidaten-Bereinigung, Undo-Verlauf, Konflikt-Erkennung, Timer, Auto-Save und lokale Spieler-Statistik pro Schwierigkeitsgrad.
-4. **Phase 4 – Papier-UI (`MainActivity.kt`) (✅):** Zeitungs-Design mit Serifenschrift, 9×9-Raster, Zahlen-Hervorhebung, Statistik-Dialog, Werkzeugleiste (Undo, Löschen, Notizen, Tipp) und Ziffernblock.
-5. **Phase 5 – APK-Build & GitHub-Release (✅):** Kompilierte `.apk` unter `d:\Sudoku\sudoku.apk` bereitgestellt und samt `README.md` auf GitHub gepusht.
+1. **Phase 1 – Android-Projekt-Setup (erledigt):** Gradle-Konfiguration (Android SDK 35) und `AndroidManifest.xml` eingerichtet.
+2. **Phase 2 – Sudoku-Engine (`SudokuEngine.kt`) (erledigt):** Backtracking-Generator & eindeutiger Lösungs-Prüfer für *Leicht*, *Mittel*, *Schwer* und *Experte*.
+3. **Phase 3 – Spiellogik & Statistik (`GameViewModel.kt`) (erledigt):** `GameUiState` (`StateFlow`), Notiz-Modus mit automatischer Kandidaten-Bereinigung, Undo-Verlauf, Konflikt-Erkennung, Timer, Auto-Save und lokale Spieler-Statistik pro Schwierigkeitsgrad.
+4. **Phase 4 – Papier-UI (`MainActivity.kt`) (erledigt):** Zeitungs-Design mit Serifenschrift, 9×9-Raster, Zahlen-Hervorhebung, Statistik-Dialog, Werkzeugleiste (Undo, Löschen, Notizen, Tipp) und Ziffernblock.
+5. **Phase 5 – APK-Build & GitHub-Release (erledigt):** Kompilierte `.apk` unter `d:\Sudoku\sudoku.apk` bereitgestellt und samt `README.md` auf GitHub gepusht.
 
 ---
 

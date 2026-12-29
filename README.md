@@ -4,7 +4,7 @@ Eine schlanke, werbefreie und komplett offline spielbare **Sudoku-App für Andro
 
 ---
 
-## ✨ Features
+## Features
 
 - **Echter Sudoku-Generator mit Eindeutigkeits-Garantie:**
   - Erzeugt unendlich viele neue Rätsel per Backtracking & MRV-Heuristik.
@@ -30,15 +30,15 @@ Eine schlanke, werbefreie und komplett offline spielbare **Sudoku-App für Andro
 
 ---
 
-## 📲 Installation (APK)
+## Installation (APK)
 
 Die aktuelle APK kannst du über die **[GitHub Releases](https://github.com/marchammann-design/Sudoku_Kotlin/releases)** oder direkt hier im Repository herunterladen:
 
-👉 **[`sudoku.apk`](sudoku.apk)** herunterladen und auf jedem Android-Gerät (ab **Android 8.0 / API 26**) installieren.
+**[`sudoku.apk`](sudoku.apk)** herunterladen und auf jedem Android-Gerät (ab **Android 8.0 / API 26**) installieren.
 
 ---
 
-## 🗂️ Projektstruktur
+## Projektstruktur
 
 Das Projekt ist bewusst kompakt und übersichtlich in **3 Kotlin-Kerndateien** aufgebaut:
 
@@ -61,7 +61,7 @@ Sudoku_Kotlin/
 
 ---
 
-## 🛠️ Selbst kompilieren (Build)
+## Selbst kompilieren (Build)
 
 Voraussetzungen:
 - **Android SDK** (API 35)
@@ -77,6 +77,6 @@ Die erzeugte APK befindet sich anschließend unter `app/build/outputs/apk/debug/
 
 ---
 
-## 📄 Lizenz
+## Lizenz
 
 Dieses Projekt steht unter der **[MIT-Lizenz](LICENSE)**.
