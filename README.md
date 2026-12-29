@@ -32,9 +32,9 @@ Eine schlanke, werbefreie und komplett offline spielbare **Sudoku-App für Andro
 
 ## 📲 Installation (APK)
 
-Im Hauptverzeichnis dieses Repositories liegt bereits die fertig kompilierte APK-Datei:
+Die aktuelle APK kannst du über die **[GitHub Releases](https://github.com/marchammann-design/Sudoku_Kotlin/releases)** oder direkt hier im Repository herunterladen:
 
-👉 **[`sudoku.apk`](sudoku.apk)** herunterladen und direkt auf jedem Android-Gerät (ab **Android 8.0 / API 26**) installieren.
+👉 **[`sudoku.apk`](sudoku.apk)** herunterladen und auf jedem Android-Gerät (ab **Android 8.0 / API 26**) installieren.
 
 ---
 
@@ -74,3 +74,9 @@ Debug-APK über Gradle bauen:
 ```
 
 Die erzeugte APK befindet sich anschließend unter `app/build/outputs/apk/debug/app-debug.apk`.
+
+---
+
+## 📄 Lizenz
+
+Dieses Projekt steht unter der **[MIT-Lizenz](LICENSE)**.
